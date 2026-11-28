@@ -17,6 +17,7 @@ import {
   type ShapeGeometry,
   toRadians,
 } from "./footprint-geometry.js"
+import { matchPadsByPosition } from "./match-pads-by-position.js"
 
 export type { Bounds } from "./footprint-geometry.js"
 export { getFootprintBounds } from "./footprint-geometry.js"
@@ -91,6 +92,15 @@ const translateFootprint = (
   deltaY: number,
 ): Footprint => {
   return {
+    courtyard: footprint.courtyard
+      ? {
+          ...footprint.courtyard,
+          center: {
+            x: footprint.courtyard.center.x + deltaX,
+            y: footprint.courtyard.center.y + deltaY,
+          },
+        }
+      : undefined,
     holes: footprint.holes,
     pads: footprint.pads,
     rotation: footprint.rotation,
@@ -154,44 +164,6 @@ const getBallCoordinates = (pad: IndexedPadGeometry | null) =>
   (pad?.element.port_hints ?? []).filter((hint) =>
     /^[A-Z]+[1-9]\d*$/.test(hint),
   )
-
-const matchPadsByPosition = (
-  leftPads: IndexedPadGeometry[],
-  rightPads: IndexedPadGeometry[],
-) => {
-  const availableRight = new Set(rightPads.map((_, index) => index))
-  const pairs: Array<
-    readonly [IndexedPadGeometry | null, IndexedPadGeometry | null]
-  > = []
-
-  for (const leftPad of leftPads) {
-    let bestIndex = -1
-    let bestDistance = Number.POSITIVE_INFINITY
-    for (const rightIndex of availableRight) {
-      const rightPad = rightPads[rightIndex]
-      const distance = Math.hypot(
-        leftPad.copper.x - rightPad.copper.x,
-        leftPad.copper.y - rightPad.copper.y,
-      )
-      if (distance < bestDistance) {
-        bestDistance = distance
-        bestIndex = rightIndex
-      }
-    }
-
-    if (bestIndex === -1) {
-      pairs.push([leftPad, null])
-      continue
-    }
-    availableRight.delete(bestIndex)
-    pairs.push([leftPad, rightPads[bestIndex]])
-  }
-
-  for (const rightIndex of availableRight) {
-    pairs.push([null, rightPads[rightIndex]])
-  }
-  return pairs
-}
 
 const comparePinHints = (
   left: Footprint,
