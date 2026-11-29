@@ -119,10 +119,14 @@ const getAxisAlignedCourtyard = (
 
 const SOURCE_COMPONENT_FAMILY_HINTS: Record<string, string> = {
   simple_capacitor: "capacitor",
+  simple_crystal: "crystal",
   simple_diode: "diode",
   simple_fuse: "fuse",
   simple_inductor: "inductor",
   simple_led: "led",
+  simple_pin_header: "pin header",
+  simple_potentiometer: "potentiometer",
+  simple_push_button: "push button",
   simple_resistor: "resistor",
 }
 
