@@ -163,14 +163,18 @@ const getUsbASeed = (pads: PcbPadGeometry[]) => {
     )
   )
     return undefined
-  const rows = coordinates(pads.map((pad) => pad.copper.y))
-  if (rows.length !== 2) return undefined
-  const contacts = pads.filter((pad) => close(pad.copper.y, rows[0]))
-  const signals = (
-    contacts.length === 4
-      ? contacts
-      : pads.filter((pad) => close(pad.copper.y, rows[1]))
-  ).toSorted((a, b) => a.copper.x - b.copper.x)
+  const ordered = pads.toSorted((a, b) => a.copper.x - b.copper.x)
+  const rows = coordinates(ordered.map((pad) => pad.copper.y))
+  const uniform =
+    rows.length === 1 &&
+    pitch(ordered.map((pad) => pad.copper.x)) &&
+    sameDimensions(ordered, "copper") &&
+    sameDimensions(ordered, "drill")
+  if (rows.length > 2 || uniform) return undefined
+  const row0 = ordered.filter((pad) => close(pad.copper.y, rows[0]))
+  const row1 = ordered.filter((pad) => close(pad.copper.y, rows[1]))
+  const signals =
+    rows.length === 1 ? ordered.slice(1, 5) : row0.length === 4 ? row0 : row1
   const shell = pads.filter((pad) => !signals.includes(pad))
   if (signals.length !== 4 || shell.length !== 2) return undefined
   const centerX = mean(signals.map((pad) => pad.copper.x))
@@ -218,12 +222,13 @@ const getUsbMicroSeed = (pads: PcbPadGeometry[]) => {
     )
   )
     return undefined
-  const rows = coordinates(smt.map((pad) => pad.copper.y))
-  if (rows.length !== 2) return undefined
-  const rowA = smt.filter((pad) => close(pad.copper.y, rows[0]))
-  const signals = (
-    rowA.length === 5 ? rowA : smt.filter((pad) => close(pad.copper.y, rows[1]))
-  ).toSorted((a, b) => a.copper.x - b.copper.x)
+  const ordered = smt.toSorted((a, b) => a.copper.x - b.copper.x)
+  const rows = coordinates(ordered.map((pad) => pad.copper.y))
+  if (rows.length > 2) return undefined
+  const row0 = ordered.filter((pad) => close(pad.copper.y, rows[0]))
+  const row1 = ordered.filter((pad) => close(pad.copper.y, rows[1]))
+  const signals =
+    rows.length === 1 ? ordered.slice(1, 6) : row0.length === 5 ? row0 : row1
   const tabs = smt.filter((pad) => !signals.includes(pad))
   if (signals.length !== 5 || tabs.length !== 2) return undefined
   const centerX = mean(signals.map((pad) => pad.copper.x))
